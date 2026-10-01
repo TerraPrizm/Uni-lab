@@ -1,0 +1,102 @@
+openapi: 3.0.3
+info:
+  title: Монолітний FastApi додаток для інтернет магазину
+  description: Контракт API для раннього узгодження архітектури
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8000
+    description: Локальний сервер розробки
+
+paths:
+
+  /health:
+    get:
+      summary: для перевірки статусу сервера
+      responses:
+        '200':
+          description: сервер живий
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Health'                  
+
+  /users:
+    get:
+      summary: Отримати список користувачів
+      tags:
+        - Користувачі
+      responses:
+        '200':
+          description: Успішна відповідь
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/User'
+
+    post:
+      summary: Створити користувача
+      tags:
+        - Користувачі
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreate'
+      responses:
+        '201':
+          description: Користувача створено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          description: Невалідні дані
+
+components:
+  schemas:
+    Health:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          example: "ok"
+
+    UserCreate:
+      type: object
+      required:
+        - username
+        - email
+      properties:
+        username:
+          type: string
+          example: "ivan_dev"
+        email:
+          type: string
+          format: email
+          example: "ivan@example.com"
+
+    User:
+      type: object
+      required:
+        - id
+        - username
+        - email
+      properties:
+        id:
+          type: integer
+          example: 1
+        username:
+          type: string
+          example: "ivan_dev"
+        email:
+          type: string
+          format: email
+          example: "ivan@example.com"
