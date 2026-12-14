@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Оформлення замовлення — TechShop</title>
+    <link rel="stylesheet" href="./assets/css/style.css">
+</head>
+<body>
+    <header class="site-header">
+        <div class="header-inner">
+            <a href="index.html" class="brand">🛒 TechShop</a>
+            <nav class="nav">
+                <a href="index.html#products" class="nav-link">Товари</a>
+                <a href="index.html#about" class="nav-link">Про нас</a>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <section class="checkout">
+            <h1 class="section-title">Оформлення замовлення</h1>
+            <p class="checkout-subtitle">Заповніть форму, і ми зв'яжемося з вами для підтвердження.</p>
+
+            <form class="checkout-form" id="checkoutForm">
+                <label>
+                    Ім'я та прізвище
+                    <input type="text" name="name" placeholder="Іван Петренко" required>
+                </label>
+
+                <label>
+                    Email
+                    <input type="email" name="email" placeholder="ivan@example.com" required>
+                </label>
+
+                <label>
+                    Телефон
+                    <input type="tel" name="phone" placeholder="+380 00 000 00 00" required>
+                </label>
+
+                <label>
+                    Адреса доставки
+                    <input type="text" name="address" placeholder="м. Київ, вул. Хрещатик, 1" required>
+                </label>
+
+                <label>
+                    Спосіб оплати
+                    <select name="payment">
+                        <option value="card">Карткою онлайн</option>
+                        <option value="cash">Готівкою при отриманні</option>
+                    </select>
+                </label>
+
+                <label>
+                    Коментар до замовлення
+                    <textarea name="comment" rows="3" placeholder="Додаткові побажання..."></textarea>
+                </label>
+
+                <button type="submit" class="btn btn-primary">Підтвердити замовлення</button>
+            </form>
+
+            <p class="checkout-success hidden" id="checkoutSuccess">
+                ✅ Дякуємо! Ваше замовлення прийнято. Ми зателефонуємо вам найближчим часом.
+            </p>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <p>© 2026 TechShop · Оформлення замовлення</p>
+    </footer>
+
+    <script>
+        // Проста обробка форми: показуємо підтвердження замість відправки на сервер
+        const form = document.getElementById("checkoutForm");
+        const success = document.getElementById("checkoutSuccess");
+
+        form.addEventListener("submit", (event) => {
+            event.preventDefault();
+            form.classList.add("hidden");
+            success.classList.remove("hidden");
+        });
+    </script>
+</body>
+</html>

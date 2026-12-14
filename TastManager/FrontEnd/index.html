@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Менеджер завдань</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <h1>Менеджер завдань</h1>
+    <div id="user-info" class="user-info hidden">
+      <span id="user-login" class="user-login"></span>
+      <button id="logout-btn" class="btn btn-secondary">Вийти</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Вигляд: вхід / реєстрація -->
+    <section id="auth-view" class="view">
+      <div class="auth-card">
+        <div class="tabs">
+          <button class="tab active" data-tab="login" type="button">Вхід</button>
+          <button class="tab" data-tab="register" type="button">Реєстрація</button>
+        </div>
+
+        <form id="login-form" class="auth-form" novalidate>
+          <h2>Вхід в акаунт</h2>
+          <label>
+            Логін
+            <input type="text" name="login" required minlength="3" autocomplete="username">
+          </label>
+          <label>
+            Пароль
+            <input type="password" name="password" required autocomplete="current-password">
+          </label>
+          <p id="login-error" class="error" role="alert"></p>
+          <button type="submit" class="btn btn-primary btn-block">Увійти</button>
+        </form>
+
+        <form id="register-form" class="auth-form hidden" novalidate>
+          <h2>Реєстрація</h2>
+          <label>
+            Логін
+            <input type="text" name="login" required minlength="3" autocomplete="username">
+          </label>
+          <label>
+            Email
+            <input type="email" name="email" required autocomplete="email">
+          </label>
+          <label>
+            Пароль (мінімум 6 символів)
+            <input type="password" name="password" required minlength="6" autocomplete="new-password">
+          </label>
+          <p id="register-error" class="error" role="alert"></p>
+          <button type="submit" class="btn btn-primary btn-block">Створити акаунт</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Вигляд: завдання -->
+    <section id="tasks-view" class="view hidden">
+      <div class="card">
+        <h2>Нове завдання</h2>
+        <form id="create-task-form" novalidate>
+          <input type="text" name="title" placeholder="Назва завдання" required maxlength="200">
+          <textarea name="description" placeholder="Опис (необов'язково)" rows="2"></textarea>
+          <div class="row">
+            <label>
+              Пріоритет
+              <select name="priority">
+                <option value="low">Низький</option>
+                <option value="medium" selected>Середній</option>
+                <option value="high">Високий</option>
+              </select>
+            </label>
+            <label>
+              Дедлайн
+              <input type="date" name="due_date">
+            </label>
+            <button type="submit" class="btn btn-primary">Додати</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Фільтри</h2>
+        <div class="row">
+          <label>
+            Статус
+            <select id="filter-status">
+              <option value="">Усі</option>
+              <option value="todo">Треба зробити</option>
+              <option value="in_progress">В процесі</option>
+              <option value="done">Готово</option>
+            </select>
+          </label>
+          <label>
+            Пріоритет
+            <select id="filter-priority">
+              <option value="">Усі</option>
+              <option value="low">Низький</option>
+              <option value="medium">Середній</option>
+              <option value="high">Високий</option>
+            </select>
+          </label>
+          <button id="apply-filters" class="btn btn-secondary" type="button">Застосувати</button>
+        </div>
+      </div>
+
+      <p id="tasks-error" class="error" role="alert"></p>
+      <p id="tasks-empty" class="empty hidden">Немає завдань. Додайте перше!</p>
+      <ul id="tasks-list" class="tasks-list"></ul>
+    </section>
+  </main>
+
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

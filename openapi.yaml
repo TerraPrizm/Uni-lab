@@ -1,53 +1,66 @@
 openapi: 3.0.3
 info:
-  title: Монолітний FastApi додаток для інтернет магазину
-  description: Контракт API для раннього узгодження архітектури
-  version: 1.0.0
+  title: Task Manager API — Менеджер завдань
+  description: >-
+    Контракт REST API для додатка «Менеджер завдань».
+
+    Аутентифікація: JWT у HttpOnly cookie `access_token`.
+    Після `POST /users/login` сервер встановлює cookie
+    (`HttpOnly; Path=/; SameSite=Lax; Max-Age=86400`), яка передається автоматично.
+    Усі ендпоінти завдань та `/users/me` вимагають дійсний JWT (401 інакше).
+    Паролі зберігаються у БД лише у вигляді хешу (bcrypt/argon2).
+    Налаштування JWT: секрет `SECRET_KEY` в env, алгоритм HS256, час життя 24 год.
+    Для роботи з cookie з іншого origin фронтенд має надсилати запити з `credentials: 'include'`,
+    а бекенд — дозволити CORS з `allow_credentials=True`.
+  version: 2.0.0
 
 servers:
   - url: http://localhost:8000
     description: Локальний сервер розробки
 
-paths:
+tags:
+  - name: Health
+    description: Перевірка статусу сервісу
+  - name: Аутентифікація
+    description: Реєстрація, вхід та вихід з акаунта
+  - name: Користувачі
+    description: Профіль поточного користувача
+  - name: Завдання
+    description: Керування завданнями (вимагає JWT)
 
+security:
+  - cookieAuth: []
+
+paths:
   /health:
     get:
-      summary: для перевірки статусу сервера
+      tags: [Health]
+      summary: Перевірка статусу сервера
+      operationId: health
+      security: []
       responses:
         '200':
-          description: сервер живий
+          description: Сервер працює
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Health'                  
+                $ref: '#/components/schemas/Health'
 
-  /users:
-    get:
-      summary: Отримати список користувачів
-      tags:
-        - Користувачі
-      responses:
-        '200':
-          description: Успішна відповідь
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/User'
-
+  /users/new:
     post:
-      summary: Створити користувача
-      tags:
-        - Користувачі
+      tags: [Аутентифікація]
+      summary: Створити користувача (реєстрація)
+      description: >-
+        Реєструє нового користувача. Пароль у БД зберігається лише у вигляді
+        хешу (bcrypt/argon2). Після реєстрації вхід виконується через /users/login.
+      operationId: register_user
+      security: []
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/UserCreate'
+              $ref: '#/components/schemas/RegisterRequest'
       responses:
         '201':
           description: Користувача створено
@@ -56,47 +69,356 @@ paths:
               schema:
                 $ref: '#/components/schemas/User'
         '400':
-          description: Невалідні дані
+          description: Невалідні дані (помилка валідації тіла)
+        '409':
+          description: Логін або email уже зайнятий
+
+  /users/login:
+    post:
+      tags: [Аутентифікація]
+      summary: Вхід в акаунт
+      description: >-
+        Перевіряє логін та пароль. При успіху встановлює JWT у HttpOnly cookie
+        `access_token` (Max-Age 86400) і повертає дані користувача.
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Успішний вхід, JWT встановлено в cookie
+          headers:
+            Set-Cookie:
+              description: 'access_token=<jwt>; HttpOnly; Path=/; SameSite=Lax; Max-Age=86400'
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message, user]
+                properties:
+                  message:
+                    type: string
+                    example: "Успішний вхід"
+                  user:
+                    $ref: '#/components/schemas/User'
+        '401':
+          description: Невірний логін або пароль
+
+  /users/logout:
+    post:
+      tags: [Аутентифікація]
+      summary: Вихід з акаунта
+      description: Видаляє cookie access_token (встановлює прострочений термін дії).
+      operationId: logout
+      security: []
+      responses:
+        '204':
+          description: Cookie видалено, вихід виконано
+
+  /users/me:
+    get:
+      tags: [Користувачі]
+      summary: Поточний користувач
+      description: Повертає профіль користувача з дійсного JWT.
+      operationId: get_me
+      responses:
+        '200':
+          description: Профіль користувача
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          description: Відсутній або недійсний JWT
+    delete:
+      tags: [Користувачі]
+      summary: Видалити акаунт
+      description: Видаляє поточного користувача та всі його завдання.
+      operationId: delete_me
+      responses:
+        '204':
+          description: Акаунт видалено
+        '401':
+          description: Відсутній або недійсний JWT
+
+  /tasks:
+    get:
+      tags: [Завдання]
+      summary: Список завдань (з фільтрами)
+      description: >-
+        Повертає завдання ЛИШЕ поточного користувача (user_id береться з JWT).
+      operationId: list_tasks
+      parameters:
+        - name: status
+          in: query
+          required: false
+          description: Фільтр за статусом
+          schema:
+            $ref: '#/components/schemas/TaskStatus'
+        - name: priority
+          in: query
+          required: false
+          description: Фільтр за пріоритетом
+          schema:
+            $ref: '#/components/schemas/TaskPriority'
+      responses:
+        '200':
+          description: Список завдань
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Task'
+        '401':
+          description: Відсутній або недійсний JWT
+    post:
+      tags: [Завдання]
+      summary: Створити завдання
+      description: Завдання автоматично прив'язується до поточного користувача з JWT.
+      operationId: create_task
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskCreate'
+      responses:
+        '201':
+          description: Завдання створено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '400':
+          description: Невалідні дані (помилка валідації тіла)
+        '401':
+          description: Відсутній або недійсний JWT
+
+  /tasks/{task_id}:
+    get:
+      tags: [Завдання]
+      summary: Отримати завдання за ID
+      description: Доступне лише власнику завдання (з JWT).
+      operationId: get_task
+      parameters:
+        - name: task_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Завдання знайдено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '401':
+          description: Відсутній або недійсний JWT
+        '404':
+          description: Завдання не знайдено (або не належить користувачу)
+    put:
+      tags: [Завдання]
+      summary: Повністю оновити завдання
+      operationId: update_task
+      parameters:
+        - name: task_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskUpdate'
+      responses:
+        '200':
+          description: Завдання оновлено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '401':
+          description: Відсутній або недійсний JWT
+        '404':
+          description: Завдання не знайдено (або не належить користувачу)
+    delete:
+      tags: [Завдання]
+      summary: Видалити завдання
+      operationId: delete_task
+      parameters:
+        - name: task_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Завдання видалено
+        '401':
+          description: Відсутній або недійсний JWT
+        '404':
+          description: Завдання не знайдено (або не належить користувачу)
 
 components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: access_token
+      description: JWT, встановлюється сервером при успішному вході на /users/login
+
   schemas:
     Health:
       type: object
-      required:
-        - status
+      required: [status]
       properties:
         status:
           type: string
           example: "ok"
 
-    UserCreate:
+    RegisterRequest:
       type: object
-      required:
-        - username
-        - email
+      required: [login, email, password]
       properties:
-        username:
+        login:
           type: string
+          minLength: 3
+          maxLength: 50
+          description: Логін користувача (використовується для входу)
           example: "ivan_dev"
         email:
           type: string
           format: email
           example: "ivan@example.com"
+        password:
+          type: string
+          format: password
+          minLength: 6
+          description: Пароль; у БД зберігається лише його хеш
+          example: "secret123"
+
+    LoginRequest:
+      type: object
+      required: [login, password]
+      properties:
+        login:
+          type: string
+          example: "ivan_dev"
+        password:
+          type: string
+          format: password
+          example: "secret123"
 
     User:
       type: object
-      required:
-        - id
-        - username
-        - email
+      required: [id, login, email, created_at]
       properties:
         id:
-          type: integer
-          example: 1
-        username:
+          type: string
+          format: uuid
+          example: "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+        login:
           type: string
           example: "ivan_dev"
         email:
           type: string
           format: email
           example: "ivan@example.com"
+        created_at:
+          type: string
+          format: date-time
+          example: "2026-12-14T10:00:00Z"
+
+    TaskStatus:
+      type: string
+      enum: [todo, in_progress, done]
+
+    TaskPriority:
+      type: string
+      enum: [low, medium, high]
+
+    TaskCreate:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+          example: "Написати лабораторну"
+        description:
+          type: string
+          example: "FastAPI бекенд та схема БД"
+        status:
+          $ref: '#/components/schemas/TaskStatus'
+        priority:
+          $ref: '#/components/schemas/TaskPriority'
+        due_date:
+          type: string
+          format: date
+          nullable: true
+          example: "2026-12-20"
+
+    TaskUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+        status:
+          $ref: '#/components/schemas/TaskStatus'
+        priority:
+          $ref: '#/components/schemas/TaskPriority'
+        due_date:
+          type: string
+          format: date
+          nullable: true
+
+    Task:
+      type: object
+      required: [id, title, status, priority, created_at, updated_at]
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+        title:
+          type: string
+          example: "Написати лабораторну"
+        description:
+          type: string
+          nullable: true
+        user_id:
+          type: string
+          format: uuid
+          description: Власник завдання (з JWT при створенні)
+        status:
+          $ref: '#/components/schemas/TaskStatus'
+        priority:
+          $ref: '#/components/schemas/TaskPriority'
+        due_date:
+          type: string
+          format: date
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time

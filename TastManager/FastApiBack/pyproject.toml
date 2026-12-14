@@ -1,0 +1,19 @@
+[tool.poetry]
+name = "fastapiback"
+version = "0.1.0"
+description = "Менеджер завдань — FastAPI бекенд"
+authors = ["JonBonk <76118715+TerraPrizm@users.noreply.github.com>"]
+readme = "README.md"
+packages = [{include = "fastapiback", from = "src"}]
+
+[tool.poetry.dependencies]
+python = ">=3.12"
+fastapi = ">=0.141.1,<0.142.0"
+uvicorn = ">=0.53.0,<0.54.0"
+psycopg = {version = ">=3.2,<4.0", extras = ["binary"]}
+bcrypt = ">=4.2,<5.0"
+PyJWT = ">=2.9,<3.0"
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"

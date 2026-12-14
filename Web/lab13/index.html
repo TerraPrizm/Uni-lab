@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TechShop — Інтернет-магазин техніки</title>
+    <link rel="stylesheet" href="./assets/css/style.css">
+</head>
+<body>
+    <header class="site-header">
+        <div class="header-inner">
+            <a href="#" class="brand">🛒 TechShop</a>
+            <nav class="nav">
+                <a href="#products" class="nav-link">Товари</a>
+                <a href="#about" class="nav-link">Про нас</a>
+            </nav>
+            <div class="cart-widget">
+                <button class="btn-cart" id="cartButton">🛒 <span class="cart-counter">0</span></button>
+            </div>
+        </div>
+    </header>
+
+    <main>
+        <section class="hero">
+            <h1>Техніка, що працює на вас</h1>
+            <p>Ноутбуки, смартфони, навушники та аксесуари — все зібрано в одному магазині.</p>
+        </section>
+
+        <!-- Цей контейнер спершу порожній: картки генеруються скриптом main.js -->
+        <section class="products" id="products">
+            <h2 class="section-title">Товари</h2>
+            <div class="loader-container" id="loader">
+                <div class="spinner"></div>
+                <p>Завантаження товарів...</p>
+            </div>
+            <div class="products-grid" id="products-container">
+                <!-- Картки товарів наповнюються динамічно з main.js -->
+            </div>
+        </section>
+
+        <section class="about" id="about">
+            <h2 class="section-title">Про нас</h2>
+            <p>TechShop — це проєкт з навчального курсу: дані відокремлені від представлення, а кошик вміє рахувати суму, кількість товарів та зберігати стан у пам'яті браузера.</p>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <p>© 2026 TechShop · Лабораторна робота №13 — Fetch API (реальні товари з FakeStoreAPI)</p>
+    </footer>
+
+    <!-- Темний напівпрозорий фон, який перекриває весь сайт -->
+    <div class="modal-overlay hidden" id="cartOverlay">
+        <!-- Саме біле вікно кошика по центру -->
+        <div class="modal-window">
+            <div class="modal-header">
+                <h2>Ваш Кошик</h2>
+                <button class="close-btn" id="closeCartBtn">&times;</button>
+            </div>
+
+            <!-- Тут JS малюватиме додані товари -->
+            <div class="cart-items" id="cartItemsContainer">
+                <p>Кошик порожній.</p>
+            </div>
+
+            <div class="modal-footer">
+                <h3>Разом: <span id="cartTotalSum">$0</span></h3>
+                <!-- Посилання на нашу форму оформлення з ПР №6 -->
+                <a href="checkout.html" class="btn btn-primary" id="checkoutBtn">Оформити замовлення</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="./assets/js/main.js" type="module"></script>
+</body>
+</html>

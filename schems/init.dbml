@@ -1,8 +1,0 @@
-Progect online_market_lab{
-    database_type: 'PostgreSQL'
-}
-
-Table users {
-    id uuid [pk, increment]
-    
-}
